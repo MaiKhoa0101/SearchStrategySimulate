@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+    <paths xmlns:android="http://schemas.android.com/apk/res/android">
+        <!-- Thư mục Downloads -->
+        <external-path
+            name="downloads"
+            path="Download/" />
+
+        <!-- Thư mục Documents -->
+        <external-path
+            name="documents"
+            path="Documents/" />
+
+        <!-- External storage root -->
+        <external-path
+            name="external"
+            path="." />
+
+        <!-- Cache files -->
+        <cache-path
+            name="cache"
+            path="." />
+
+        <!-- Internal files -->
+        <files-path
+            name="files"
+            path="." />
+    </paths>
+</PreferenceScreen>
