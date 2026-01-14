@@ -190,7 +190,7 @@ class PdfExporter(private val context: Context) {
                 drawMiniGrid(canvas, child.state, childX, childY + 2, gridSize)
 
                 // Vẽ Label nhỏ cho child (ví dụ: R, L, U, D)
-                canvas.drawText(child.label, childX + gridSize - 3, childY, textPaint)
+                canvas.drawText(child.label, childX + gridSize/2 - 3, childY+gridSize+15, textPaint)
                 childX += gridSize + gap
             }
         } else {

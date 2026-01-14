@@ -45,18 +45,23 @@ class PuzzleSolver(
 ) {
     private val visited = mutableSetOf<String>()
     private val allStates = mutableMapOf<String, Array<IntArray>>()
-    private var labelCounter = 'A'
+
+    // Thay thế biến Char cũ bằng 2 biến đếm số nguyên
+    private var charIndex = 0  // 0='A', 1='B', ... 25='Z'
+    private var roundIndex = 0 // 0="", 1="1", 2="2"...
 
     // Giới hạn số bước để tránh chạy quá lâu
-    private val MAX_STEPS = 30
-    private val MAX_VISITED = 1000
+    private val MAX_STEPS = 31 // Tăng lên chút để thấy được A1 B1 nếu cần
+    private val MAX_VISITED = 100
 
     fun solveBFS(): List<SearchNode> {
-        reset()
+        reset() // Reset sẽ đặt lại bộ đếm
         val result = mutableListOf<SearchNode>()
         val queue: Queue<State> = LinkedList()
 
         val startLabel = "A"
+        // Đánh dấu A đã dùng để getNextLabel không sinh ra A nữa (tùy logic reset bên dưới)
+
         queue.offer(State(startState, startLabel, null, 0))
         allStates[startLabel] = startState
         visited.add(stateToString(startState))
@@ -79,8 +84,10 @@ class PuzzleSolver(
             val current = queue.poll()
 
             // Kiểm tra đích
-            if (stateToString(current.grid) == stateToString(goalState)) {
-                break
+            if (current != null) {
+                if (stateToString(current.grid) == stateToString(goalState)) {
+                    break
+                }
             }
 
             val children = getNeighbors(current.grid)
@@ -99,7 +106,7 @@ class PuzzleSolver(
                 val childStr = stateToString(child)
                 if (!visited.contains(childStr)) {
                     visited.add(childStr)
-                    val childLabel = getNextLabel()
+                    val childLabel = getNextLabel() // Sinh nhãn mới: B, C... Z, A1...
                     allStates[childLabel] = child
 
                     queue.offer(State(child, childLabel, current.label, current.depth + 1))
@@ -116,7 +123,7 @@ class PuzzleSolver(
                         label = current.label,
                         state = current.grid,
                         children = childNodes,
-                        openList = newOpenList.sorted(),
+                        openList = newOpenList.sorted(), // Sắp xếp alpha-b (cần custom sort nếu muốn A1 đứng sau Z chính xác)
                         fatherInfo = fatherInfoList.joinToString("\n")
                     )
                 )
@@ -153,7 +160,6 @@ class PuzzleSolver(
         while (stack.isNotEmpty() && step < MAX_STEPS && visited.size < MAX_VISITED) {
             val current = stack.pop()
 
-            // Kiểm tra đích
             if (stateToString(current.grid) == stateToString(goalState)) {
                 break
             }
@@ -163,14 +169,12 @@ class PuzzleSolver(
             val newOpenList = mutableListOf<String>()
             val fatherInfoList = mutableListOf<String>()
 
-            // Thêm các trạng thái hiện có vào open list (trừ current)
             stack.forEach { state ->
                 if (state.label != current.label) {
                     newOpenList.add(state.label)
                 }
             }
 
-            // DFS: thêm theo thứ tự ngược để ưu tiên đúng
             val validChildren = mutableListOf<Array<IntArray>>()
             for (child in children) {
                 val childStr = stateToString(child)
@@ -179,7 +183,6 @@ class PuzzleSolver(
                 }
             }
 
-            // Thêm theo thứ tự ngược
             for (i in validChildren.indices.reversed()) {
                 val child = validChildren[i]
                 val childStr = stateToString(child)
@@ -209,12 +212,10 @@ class PuzzleSolver(
 
         return result
     }
-
     private fun getNeighbors(state: Array<IntArray>): List<Array<IntArray>> {
         val neighbors = mutableListOf<Array<IntArray>>()
         val (row, col) = findEmpty(state)
 
-        // Thứ tự: Lên, Xuống, Trái, Phải
         val moves = listOf(
             Pair(-1, 0), // Lên
             Pair(1, 0),  // Xuống
@@ -228,7 +229,6 @@ class PuzzleSolver(
 
             if (newRow in 0..2 && newCol in 0..2) {
                 val newState = Array(3) { i -> state[i].copyOf() }
-                // Swap
                 newState[row][col] = newState[newRow][newCol]
                 newState[newRow][newCol] = 0
                 neighbors.add(newState)
@@ -253,15 +253,37 @@ class PuzzleSolver(
         return state.joinToString(",") { it.joinToString(",") }
     }
 
+    // --- PHẦN ĐÃ SỬA ĐỔI ---
+
+    // Hàm sinh nhãn mới: B->Z, A1->Z1, A2->Z2...
     private fun getNextLabel(): String {
-        val label = labelCounter.toString()
-        labelCounter++
+        // Tính toán ký tự hiện tại (A + index)
+        val charCode = ('A'.code + charIndex).toChar()
+
+        // Nếu roundIndex = 0 thì không có số, ngược lại thêm số vào sau
+        val suffix = if (roundIndex == 0) "" else roundIndex.toString()
+
+        val label = "$charCode$suffix"
+
+        // Tăng index cho lần sau
+        charIndex++
+
+        // Nếu vượt quá Z (25), reset về A (0) và tăng vòng đếm (round) lên
+        if (charIndex > 25) {
+            charIndex = 0
+            roundIndex++
+        }
+
         return label
     }
 
     private fun reset() {
         visited.clear()
         allStates.clear()
-        labelCounter = 'C'
+
+        // Vì "A" đã được dùng làm Start Node trong hàm solve(),
+        // nên ta bắt đầu sinh từ "B" (index = 1).
+        charIndex = 1
+        roundIndex = 0
     }
 }
